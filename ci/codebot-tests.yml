@@ -1,0 +1,103 @@
+# Runs the tests on every push to a codebot/ branch, so the Slack bots get the result right away.
+# The pushed code isn't ours: the test job gets read-only rights, no secrets and no kept credentials.
+# The report job runs none of the pushed code: it gets the last lines as text through a job output. It stores the result as text under
+# refs/ci-results/<commit>, where the slack-listener on the owner's computer fetches it with git.
+# The tell job runs none of it either. After a pass it writes one comment on the branch's pull request, because GitHub tells Claude
+# about comments and failures there, but not about passes. The only thing it takes from the test output is a number.
+name: Tests on codebot branches
+
+on:
+  push:
+    branches: ["codebot/**"]
+
+permissions: {}
+
+concurrency:
+  group: codebot-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tail: ${{ steps.last.outputs.tail }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install requirements-dev.txt
+        run: |
+          python3 -m pip install -q -r requirements-dev.txt > install.log 2>&1 || {
+            echo "The install of requirements-dev.txt failed:" > result.txt
+            tail -n 40 install.log >> result.txt
+            exit 1
+          }
+      - name: python3 -m pytest -q
+        run: |
+          set -o pipefail
+          python3 -m pytest -q -p no:cacheprovider 2>&1 | tee pytest.log
+      - name: Keep the last lines
+        id: last
+        if: always()
+        run: |
+          if [ -f pytest.log ]; then tail -n 80 pytest.log > result.txt; fi
+          [ -f result.txt ] || echo "(no test output)" > result.txt
+          echo "tail=$(head -c 15000 result.txt | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Store the result under refs/ci-results/<commit>
+        env:
+          RESULT: ${{ needs.test.result }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+          TAIL: ${{ needs.test.outputs.tail }}
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && cd out && git init -q
+          {
+            echo "status: $RESULT"
+            echo "commit: $SHA"
+            echo "branch: $REF"
+            echo "run: $GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+            echo "---"
+            if [ -n "$TAIL" ]; then printf '%s' "$TAIL" | base64 -d | head -c 15000; else echo "(no test output)"; fi
+          } > result.txt
+          git add result.txt
+          git -c user.name="tests" -c user.email="tests@invalid" commit -q -m "Test result for $SHA"
+          # The plus lets a repeated run replace the result of the same commit.
+          git push -q "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "+HEAD:refs/ci-results/${SHA}"
+
+  tell:
+    needs: [test, report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Say on the pull request that the tests passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          REF: ${{ github.ref_name }}
+          TAIL: ${{ needs.test.outputs.tail }}
+        run: |
+          count=$(printf '%s' "$TAIL" | base64 -d | grep -oE '[0-9]{1,6} passed' | tail -n 1 | grep -oE '^[0-9]+' || true)
+          number=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$OWNER:$REF" --jq '.[0].number // empty')
+          if [ -z "$number" ]; then echo "No open pull request for $REF."; exit 0; fi
+          gh api "repos/$REPO/issues/$number/comments" -f body="Tests passed on ${SHA}: ${count:-an unknown number of} tests." --silent

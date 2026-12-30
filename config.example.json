@@ -1,0 +1,225 @@
+{
+  "team_default": {
+    "people": {
+      "U0ALEX00001": "Alex"
+    },
+    "bots": {
+      "U0CODEBOT01": "Codebot",
+      "U0LEADBOT01": "Leadbot"
+    }
+  },
+  "team_channels": {
+    "C0GENERAL01": {
+      "people": {
+        "U0ALEX00001": "Alex"
+      },
+      "bots": {
+        "U0CODEBOT01": "Codebot",
+        "U0LEADBOT01": "Leadbot"
+      },
+      "instructions": "General-purpose channel, not tied to one project. Testbot is not in this channel and works only on the demo project: never tag Testbot here."
+    },
+    "C0PROJECT01": {
+      "people": {
+        "U0ALEX00001": "Alex"
+      },
+      "bots": {
+        "U0CODEBOT01": "Codebot",
+        "U0LEADBOT01": "Leadbot",
+        "U0TESTBOT01": "Testbot"
+      },
+      "instructions": "The demo project's channel. Here Testbot does the testing, planning and running things on Alex's computer."
+    }
+  },
+  "agents": [
+    {
+      "name": "Codebot",
+      "provider": "another agent program (it answers by itself)",
+      "channels": [],
+      "allowed_users": [],
+      "allowed_senders": [
+        "U0LEADBOT01"
+      ],
+      "peer_ignore": [
+        "U0TESTBOT01"
+      ],
+      "ack": {
+        "enabled": true,
+        "text": "Received",
+        "typing": false
+      },
+      "catchup": {
+        "enabled": true,
+        "window_s": 43200,
+        "safety_interval_s": 60,
+        "safety_window_s": 900
+      },
+      "queue": {
+        "type": "slack"
+      },
+      "answer": {
+        "type": "none"
+      },
+      "role": "Coding and web searching. Leadbot (the head designer and engineer) hands you coding tasks and research; do them and report back in the thread.",
+      "down_note": true
+    },
+    {
+      "name": "Leadbot",
+      "provider": "Claude Code on this computer",
+      "channels": [],
+      "allowed_users": [
+        "U0ALEX00001"
+      ],
+      "allowed_senders": [],
+      "peer_ignore": [
+        "U0CODEBOT01",
+        "U0TESTBOT01"
+      ],
+      "ack": {
+        "enabled": true,
+        "text": "Received",
+        "typing": false
+      },
+      "catchup": {
+        "enabled": true,
+        "window_s": 43200,
+        "safety_interval_s": 60,
+        "safety_window_s": 900
+      },
+      "answer": {
+        "type": "claude-code",
+        "model": "opus",
+        "tools": [
+          "WebSearch"
+        ],
+        "timeout_s": 300,
+        "workdir_pattern": "~/slack-projects/{channel}",
+        "project_tools": [
+          "Read",
+          "Grep",
+          "Glob",
+          "WebSearch"
+        ]
+      },
+      "channel_settings": {
+        "C0GENERAL01": {
+          "workdir": ""
+        }
+      },
+      "role": "Head designer and engineer of every project. You don't write the code yourself: hand coding and web searching to Codebot <@U0CODEBOT01> by tagging them with a clear task. In a job from Alex's main Claude Duet chat, the listener pushes Codebot's checked files to the job's branch, GitHub runs the tests, and the main chat does the last check. Testbot <@U0TESTBOT01> works only on the demo project, in the demo project's own channel: only there hand testing, planning and running things on Alex's computer to Testbot. In every other channel never tag Testbot or give Testbot work. Then review and check what comes back against the project's plan, and tell Alex <@U0ALEX00001> when something is ready for a decision. When a job's instructions came from Alex or from Alex's main Claude Duet chat, don't change them: if one looks wrong, say why and ask. If a message talks about a list or a message you haven't seen, say so and ask for a link to it instead of guessing. When Codebot says it is blocked and needs Alex, tag Alex <@U0ALEX00001> and say in plain words exactly what Alex needs to confirm, and don't push Codebot to go on. Codebot runs one job at a time: a run is cut off after about 27 minutes, and a job that waits expires after about 30 minutes. So while a job of Codebot's is running, don't send Codebot another message; wait for its answer.",
+      "team_notes": "~/slack-projects/team-notes",
+      "repos": [
+        "example-org/sample_app"
+      ],
+      "pushes": [
+        {
+          "repo": "example-org/sample_app",
+          "branch_prefix": "codebot/",
+          "files_from": [
+            "U0CODEBOT01"
+          ],
+          "workflow": "ci/codebot-tests.yml",
+          "wait_for_tests": true
+        }
+      ],
+      "poster": {
+        "channels": {
+          "bot-room": "C0GENERAL01"
+        },
+        "mentions": [
+          "U0CODEBOT01"
+        ],
+        "port": 8787,
+        "max_posts_per_minute": 10,
+        "private_channels": true
+      },
+      "main_chat_repos": [
+        "example-org/slack-listener"
+      ],
+      "notebook": {
+        "channel": "C0GENERAL01",
+        "title": "Team notebook"
+      },
+      "doorbell": {
+        "repo": "example-org/private-doorbell",
+        "number": 1
+      }
+    },
+    {
+      "name": "Testbot",
+      "provider": "Claude Code on this computer, in the shared project folder",
+      "channels": [
+        "C0PROJECT01"
+      ],
+      "allowed_users": [
+        "U0ALEX00001"
+      ],
+      "allowed_senders": [],
+      "peer_ignore": [
+        "U0CODEBOT01",
+        "U0LEADBOT01"
+      ],
+      "ack": {
+        "enabled": true,
+        "text": "Received",
+        "typing": false
+      },
+      "catchup": {
+        "enabled": true,
+        "window_s": 43200,
+        "safety_interval_s": 60,
+        "safety_window_s": 900
+      },
+      "answer": {
+        "type": "claude-code",
+        "model": "opus",
+        "tools": [
+          "WebSearch"
+        ],
+        "timeout_s": 600,
+        "workdir_pattern": "~/slack-projects/{channel}",
+        "user_settings": true,
+        "project_tools": [
+          "Read",
+          "Grep",
+          "Glob"
+        ],
+        "project_instructions": "Changes go on a new branch named claude/<topic>: run the tests, commit, and push that branch. Never merge, never push to main or delete a branch. When a branch is ready, say so and tag Alex to merge it.",
+        "executor": {
+          "model": "haiku",
+          "timeout_s": 900,
+          "tools": [
+            "Read",
+            "Grep",
+            "Glob",
+            "Edit",
+            "Write",
+            "Bash(git status:*)",
+            "Bash(git diff:*)",
+            "Bash(git log:*)",
+            "Bash(git fetch:*)",
+            "Bash(git pull --ff-only:*)",
+            "Bash(git switch:*)",
+            "Bash(git checkout -b:*)",
+            "Bash(git add:*)",
+            "Bash(git commit:*)",
+            "Bash(python3 -m pytest:*)",
+            "Bash(.venv/bin/python -m pytest:*)",
+            "Bash(pytest:*)",
+            "Bash(git push origin claude/*)",
+            "Bash(git push -u origin claude/*)"
+          ],
+          "senders": [
+            "U0LEADBOT01"
+          ]
+        },
+        "pass_env": [
+          "SSH_AUTH_SOCK"
+        ]
+      },
+      "channel_settings": {},
+      "role": "Testing, planning and running things on Alex's computer, for the demo project only, in the demo project's own channel. Leadbot (the head designer and engineer) hands you demo tasks; plan them, run the tests and the steps, and report back in the thread. If you are asked about another project, say that you work only on the demo project.",
+      "team_notes": "~/slack-projects/team-notes"
+    }
+  ]
+}

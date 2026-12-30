@@ -1,0 +1,112 @@
+{
+  "team_default": {
+    "people": {
+      "U0ALEX00001": "Alex"
+    },
+    "bots": {
+      "U0CODEBOT01": "Codebot",
+      "U0LEADBOT01": "Leadbot"
+    }
+  },
+  "agents": [
+    {
+      "name": "Testbot",
+      "provider": "Claude Code on this computer, in the shared project folder",
+      "channels": [
+        "C0PROJECT01"
+      ],
+      "allowed_users": [
+        "U0ALEX00001"
+      ],
+      "allowed_senders": [],
+      "peer_ignore": [
+        "U0CODEBOT01",
+        "U0LEADBOT01"
+      ],
+      "ack": {
+        "enabled": true,
+        "text": "Received",
+        "typing": false
+      },
+      "catchup": {
+        "enabled": true,
+        "window_s": 43200,
+        "safety_interval_s": 60,
+        "safety_window_s": 900
+      },
+      "answer": {
+        "type": "claude-code",
+        "model": "opus",
+        "tools": [
+          "WebSearch"
+        ],
+        "timeout_s": 600,
+        "workdir_pattern": "~/slack-projects/{channel}",
+        "user_settings": true,
+        "project_tools": [
+          "Read",
+          "Grep",
+          "Glob"
+        ],
+        "project_instructions": "Changes go on a new branch named claude/<topic>: run the tests, commit, and push that branch. Never merge, never push to main or delete a branch. When a branch is ready, say so and tag Alex to merge it.",
+        "executor": {
+          "model": "haiku",
+          "timeout_s": 900,
+          "tools": [
+            "Read",
+            "Grep",
+            "Glob",
+            "Edit",
+            "Write",
+            "Bash(git status:*)",
+            "Bash(git diff:*)",
+            "Bash(git log:*)",
+            "Bash(git fetch:*)",
+            "Bash(git pull --ff-only:*)",
+            "Bash(git switch:*)",
+            "Bash(git checkout -b:*)",
+            "Bash(git add:*)",
+            "Bash(git commit:*)",
+            "Bash(python3 -m pytest:*)",
+            "Bash(.venv/bin/python -m pytest:*)",
+            "Bash(pytest:*)",
+            "Bash(git push origin claude/*)",
+            "Bash(git push -u origin claude/*)"
+          ],
+          "senders": [
+            "U0LEADBOT01"
+          ]
+        },
+        "pass_env": [
+          "SSH_AUTH_SOCK"
+        ]
+      },
+      "channel_settings": {},
+      "role": "Testing, planning and running things on Alex's computer, for the demo project only, in the demo project's own channel. Leadbot (the head designer and engineer) hands you demo tasks; plan them, run the tests and the steps, and report back in the thread. If you are asked about another project, say that you work only on the demo project.",
+      "team_notes": "~/slack-projects/team-notes"
+    }
+  ],
+  "team_channels": {
+    "C0GENERAL01": {
+      "people": {
+        "U0ALEX00001": "Alex"
+      },
+      "bots": {
+        "U0CODEBOT01": "Codebot",
+        "U0LEADBOT01": "Leadbot"
+      },
+      "instructions": "General-purpose channel, not tied to one project. Testbot is not in this channel and works only on the demo project: never tag Testbot here."
+    },
+    "C0PROJECT01": {
+      "people": {
+        "U0ALEX00001": "Alex"
+      },
+      "bots": {
+        "U0CODEBOT01": "Codebot",
+        "U0LEADBOT01": "Leadbot",
+        "U0TESTBOT01": "Testbot"
+      },
+      "instructions": "The demo project's channel. Here Testbot does the testing, planning and running things on Alex's computer."
+    }
+  }
+}

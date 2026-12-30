@@ -1,0 +1,67 @@
+{
+  "team_default": {
+    "people": {
+      "U0ALEX00001": "Alex"
+    },
+    "bots": {
+      "U0CODEBOT01": "Codebot",
+      "U0LEADBOT01": "Leadbot"
+    }
+  },
+  "agents": [
+    {
+      "name": "Codebot",
+      "provider": "another agent program (it answers by itself)",
+      "channels": [],
+      "allowed_users": [],
+      "allowed_senders": [
+        "U0LEADBOT01"
+      ],
+      "peer_ignore": [
+        "U0TESTBOT01"
+      ],
+      "ack": {
+        "enabled": true,
+        "text": "Received",
+        "typing": false
+      },
+      "catchup": {
+        "enabled": true,
+        "window_s": 43200,
+        "safety_interval_s": 60,
+        "safety_window_s": 900
+      },
+      "queue": {
+        "type": "slack"
+      },
+      "answer": {
+        "type": "none"
+      },
+      "role": "Coding and web searching. Leadbot (the head designer and engineer) hands you coding tasks and research; do them and report back in the thread.",
+      "down_note": true
+    }
+  ],
+  "team_channels": {
+    "C0GENERAL01": {
+      "people": {
+        "U0ALEX00001": "Alex"
+      },
+      "bots": {
+        "U0CODEBOT01": "Codebot",
+        "U0LEADBOT01": "Leadbot"
+      },
+      "instructions": "General-purpose channel, not tied to one project. Testbot is not in this channel and works only on the demo project: never tag Testbot here."
+    },
+    "C0PROJECT01": {
+      "people": {
+        "U0ALEX00001": "Alex"
+      },
+      "bots": {
+        "U0CODEBOT01": "Codebot",
+        "U0LEADBOT01": "Leadbot",
+        "U0TESTBOT01": "Testbot"
+      },
+      "instructions": "The demo project's channel. Here Testbot does the testing, planning and running things on Alex's computer."
+    }
+  }
+}

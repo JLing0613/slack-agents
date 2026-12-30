@@ -1,0 +1,10 @@
+{
+  "agents": [
+    {
+      "name": "MyBot",
+      "channels": ["C0123ABCD"],
+      "allowed_users": ["U0123ABCD"],
+      "answer": {"type": "claude-code", "tools": ["WebSearch"]}
+    }
+  ]
+}

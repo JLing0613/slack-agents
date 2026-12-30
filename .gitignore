@@ -1,0 +1,23 @@
+# your own config and anything with a token in it: never commit these
+agents.json
+agents.json.bak-*
+.env
+.env.*
+settings.env
+tokens*.json
+*.pem
+*.key
+
+# what the bots write while they run
+*.log
+*.tmp
+queue.jsonl
+seen.json
+dedupe.json
+heartbeat.json
+state.json
+
+# Python and macOS
+.venv/
+__pycache__/
+.DS_Store
